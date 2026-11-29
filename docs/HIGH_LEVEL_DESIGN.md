@@ -9,7 +9,7 @@
 
 ## 1. Overview
 
-A core feature of Kan-Linux is the **absence of traditional package managers**. **Kan-Agent is the native agent subsystem of Kan-Linux**: it autonomously performs **build and deployment** of system components, replacing the package managers (apt, dnf, pacman, ...) and app stores of traditional Linux distributions; it also autonomously performs system fault resolution.
+A core feature of Kan-Linux is the **absence of traditional package managers**. **Kan-Agent is the native agent subsystem of Kan-Linux**: it autonomously performs **build and deployment** of system components, replacing the package managers (apt, dnf, pacman, ...) of traditional Linux distributions; it also autonomously performs system fault resolution.
 
 2026 marks a turning point: local AI is widely accepted, and consumer hardware and local inference stacks are mature. Kan-Agent cuts out the centralized binary distribution middleman, **pulling official binaries or source code directly from upstream repositories**; auditing, patching, compilation and deployment all happen locally — an analogy similar to Dell's direct-sale model.
 
