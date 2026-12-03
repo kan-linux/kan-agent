@@ -51,11 +51,18 @@ export interface ManagedLlm {
 	stop: () => void;
 }
 
-/** The managed runtime's fixed startup baseline: the ggml-hexagon x86 run script + HLD §4.3. */
-function serverArgs(model: string, port: number): string[] {
+/**
+ * The managed runtime's fixed startup baseline: the ggml-hexagon x86 run script + HLD §4.3.
+ * GPU offload is opt-in: default is CPU-only so a machine with a small or broken GPU still works.
+ */
+export function serverArgs(model: string, port: number, options?: { enableGpu?: boolean }): string[] {
+	const enableGpu = options?.enableGpu ?? false;
 	return [
 		"-ngl",
-		"99",
+		enableGpu ? "99" : "0",
+		// CPU-only must not touch a device at all: --device none keeps every buffer on the host,
+		// --no-op-offload stops host tensor ops from being pushed to a backend.
+		...(enableGpu ? [] : ["--device", "none", "--no-op-offload"]),
 		"-t",
 		"6",
 		// 16k, not the model's full 128k: pi's request clamp reserves a fixed 4096-token
@@ -164,7 +171,12 @@ function isFile(path: string): boolean {
  * already serving (`baseUrl` from an existing config when given, else the conventional port);
  * otherwise spawns the managed one and waits for /health.
  */
-export async function ensureLlm(options?: { baseUrl?: string; logPath?: string }): Promise<ManagedLlm> {
+export async function ensureLlm(options?: {
+	baseUrl?: string;
+	logPath?: string;
+	/** GPU/Vulkan offload; default false (CPU only). */
+	enableGpu?: boolean;
+}): Promise<ManagedLlm> {
 	const serverPath = findLlamaServer();
 	if (!serverPath) {
 		throw new Error(
@@ -189,16 +201,18 @@ export async function ensureLlm(options?: { baseUrl?: string; logPath?: string }
 		mkdirSync(dirname(options.logPath), { recursive: true });
 		logFd = openSync(options.logPath, "a");
 	}
-	const child = spawn(serverPath, serverArgs(model, port), {
+	const enableGpu = options?.enableGpu ?? false;
+	const child = spawn(serverPath, serverArgs(model, port, { enableGpu }), {
 		env: {
 			...process.env,
 			// The runtime tree is self-contained (binaries and non-system .so flat together,
 			// Firefox-style); the Vulkan loader may live in the tree or come from the kan-linux
-			// Vulkan SDK component. GPU driver ICDs stay system-provided.
-			LD_LIBRARY_PATH: [dirname(serverPath), vulkanLibDir(), process.env.LD_LIBRARY_PATH]
+			// Vulkan SDK component. GPU driver ICDs stay system-provided. CPU-only skips the
+			// extra Vulkan lib dir and sysmem-fallback so a bad driver cannot get in the way.
+			LD_LIBRARY_PATH: [dirname(serverPath), enableGpu ? vulkanLibDir() : undefined, process.env.LD_LIBRARY_PATH]
 				.filter(Boolean)
 				.join(delimiter),
-			GGML_VK_ALLOW_SYSMEM_FALLBACK: "1",
+			...(enableGpu ? { GGML_VK_ALLOW_SYSMEM_FALLBACK: "1" } : {}),
 		},
 		// The log gets an inherited fd, not a pipe: a piped stdio handle keeps the parent's
 		// event loop alive and kan-agent would never exit back to the shell after its reply.

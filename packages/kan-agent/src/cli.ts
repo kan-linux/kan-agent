@@ -9,8 +9,9 @@
  * its own minimal session — not pi's interactive mode.
  *
  * Before pi starts, the managed llama-server runtime is brought up (HLD §4.3) and the agent
- * dir's models.json is pointed at it, so no environment setup is needed. Own flag:
- *   --no-llm   do not manage llama-server; use the agent dir's models.json as-is
+ * dir's models.json is pointed at it, so no environment setup is needed. Own flags:
+ *   --no-llm              do not manage llama-server; use the agent dir's models.json as-is
+ *   --enable-gpu on|off   GPU/Vulkan offload for llama-server; default off (CPU only)
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -34,17 +35,34 @@ for (const key of ["no_proxy", "NO_PROXY"] as const) {
 const extensionFactories: InlineExtension[] = [{ name: "kan-agent", factory: kanAgentExtension, builtin: true }];
 
 /** Flags kan-agent handles itself; stripped so pi's parser never sees them. */
-function takeOwnFlags(argv: string[]): { args: string[]; noLlm: boolean } {
+function takeOwnFlags(argv: string[]): { args: string[]; noLlm: boolean; enableGpu: boolean } {
 	const args: string[] = [];
 	let noLlm = false;
-	for (const arg of argv) {
+	let enableGpu = false;
+	for (let i = 0; i < argv.length; i++) {
+		const arg = argv[i];
 		if (arg === "--no-llm") {
 			noLlm = true;
 			continue;
 		}
+		if (arg === "--enable-gpu") {
+			const value = argv[i + 1];
+			if (value === "on") {
+				enableGpu = true;
+			} else if (value === "off") {
+				enableGpu = false;
+			} else {
+				console.error(
+					`[kan-agent] --enable-gpu expects on|off (got ${value === undefined ? "nothing" : JSON.stringify(value)})`,
+				);
+				process.exit(1);
+			}
+			i++;
+			continue;
+		}
 		args.push(arg);
 	}
-	return { args, noLlm };
+	return { args, noLlm, enableGpu };
 }
 
 /** Help and listing runs must not load a multi-gigabyte model. */
@@ -63,6 +81,7 @@ Examples:
   sudo kan-agent "install go"
 
 Options:
+  --enable-gpu on|off  use GPU (Vulkan) for inference; default off (CPU only)
   --list-models list the models available to this run
   --help, -h    show this help
   --version, -v show version`);
@@ -86,7 +105,7 @@ function version(): string {
 	return "development";
 }
 
-const { args, noLlm } = takeOwnFlags(process.argv.slice(2));
+const { args, noLlm, enableGpu } = takeOwnFlags(process.argv.slice(2));
 
 if (args.length === 0) {
 	usage();
@@ -114,7 +133,7 @@ if (hasRequest && !args.includes("-p") && !args.includes("--print")) {
 if (!noLlm && process.env.KAN_AGENT_NO_AUTO_LLM !== "1" && wantsModel(args)) {
 	const agentDir = getAgentDir();
 	try {
-		const llm = await ensureLlm({ logPath: `${agentDir}/llama-server.log` });
+		const llm = await ensureLlm({ logPath: `${agentDir}/llama-server.log`, enableGpu });
 		seedModelsJson(llm.baseUrl, agentDir);
 		console.error(`[kan-agent] model: ${llm.modelPath}`);
 	} catch (e) {
