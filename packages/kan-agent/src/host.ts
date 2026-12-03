@@ -7,7 +7,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { cpus, totalmem } from "node:os";
 
-/** Minimum totals for CPU-only inference of the shipped Gemma4-e4b model. */
+/**
+ * Minimum totals for CPU-only inference of the shipped Gemma4-e4b model.
+ * AVX-512 is required: the managed llama-server is built with GGML_NATIVE=ON and
+ * takes an illegal instruction in ggml_cpu_init on CPUs without it.
+ */
 export const MIN_CPU_INFERENCE_MEM_BYTES = 8 * 1024 * 1024 * 1024;
 export const MIN_CPU_INFERENCE_CORES = 4;
 
@@ -47,13 +51,15 @@ export function cpuInferenceBudget(info: HostInfo): { ok: true } | { ok: false; 
 	if (info.flags.length > 0 && !info.flags.includes("avx2")) {
 		return { ok: false, reason: "CPU lacks AVX2" };
 	}
+	if (info.flags.length > 0 && !info.flags.includes("avx512f")) {
+		return { ok: false, reason: "CPU lacks AVX-512" };
+	}
 	return { ok: true };
 }
 
 /**
  * Multi-line stderr block: one host fact per line. SIMD support is shown explicitly
- * (AVX2 is required for CPU inference; AVX-512 is optional and often missing on
- * recent Intel mobile parts).
+ * (AVX2 and AVX-512 are required for CPU inference with the native-built engine).
  */
 export function formatHostInfo(info: HostInfo): string {
 	const gpus = info.gpus.length > 0 ? info.gpus.join(", ") : "none";

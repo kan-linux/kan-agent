@@ -153,7 +153,7 @@ if (!noLlm && process.env.KAN_AGENT_NO_AUTO_LLM !== "1" && wantsModel(args)) {
 		if (!budget.ok) {
 			console.error(
 				`[kan-agent] machine too slow for CPU inference: ${budget.reason}. ` +
-					"Needs >= 8GiB RAM, >= 4 logical CPUs, and AVX2 (AVX-512 is optional and not required). " +
+					"Needs >= 8GiB RAM, >= 4 logical CPUs, AVX2, and AVX-512. " +
 					"Use --enable-gpu on, or a stronger machine.",
 			);
 			process.exit(1);

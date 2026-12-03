@@ -24,6 +24,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
+import { cpus } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -72,7 +73,7 @@ export function serverArgs(model: string, port: number, options?: { enableGpu?: 
 		// --no-op-offload stops host tensor ops from being pushed to a backend.
 		...(enableGpu ? [] : ["--device", "none", "--no-op-offload"]),
 		"-t",
-		"6",
+		String(llamaThreads()),
 		// 16k, not the model's full 128k: pi's request clamp reserves a fixed 4096-token
 		// margin, so an 8k window left the answer sharing less than 4k with the thinking —
 		// by the summary turn the budget collapsed and the reply was cut mid-sentence.
@@ -105,6 +106,16 @@ export function serverArgs(model: string, port: number, options?: { enableGpu?: 
 		"-m",
 		model,
 	];
+}
+
+/**
+ * Decode threads for llama-server: use the host's logical CPUs, capped so a many-core
+ * box does not oversubscribe a memory-bound 4B model (the old fixed -t 6 underused
+ * desktops and only matched phone-oriented run scripts).
+ */
+function llamaThreads(): number {
+	const n = cpus().length;
+	return Math.max(2, Math.min(n <= 4 ? n : Math.floor(n * 0.75), 12));
 }
 
 /**

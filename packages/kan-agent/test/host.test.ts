@@ -15,7 +15,7 @@ function host(overrides: Partial<HostInfo>): HostInfo {
 	return {
 		cpuModel: "Test CPU",
 		cores: 8,
-		flags: ["avx2", "avx"],
+		flags: ["avx2", "avx512f"],
 		memTotalBytes: 16 * 1024 * 1024 * 1024,
 		gpus: [],
 		...overrides,
@@ -40,12 +40,18 @@ describe("cpuInferenceBudget", () => {
 	});
 
 	it("rejects a CPU without AVX2 when flags are known", () => {
-		const result = cpuInferenceBudget(host({ flags: ["sse4_2", "avx"] }));
+		const result = cpuInferenceBudget(host({ flags: ["sse4_2", "avx", "avx512f"] }));
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.reason).toMatch(/AVX2/);
 	});
 
-	it("does not require AVX2 when /proc/cpuinfo flags are unavailable", () => {
+	it("rejects a CPU without AVX-512 when flags are known", () => {
+		const result = cpuInferenceBudget(host({ flags: ["avx2", "avx"] }));
+		expect(result.ok).toBe(false);
+		if (!result.ok) expect(result.reason).toMatch(/AVX-512/);
+	});
+
+	it("does not require SIMD flags when /proc/cpuinfo is unavailable", () => {
 		expect(cpuInferenceBudget(host({ flags: [] }))).toEqual({ ok: true });
 	});
 });

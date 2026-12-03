@@ -91,6 +91,9 @@ describe("serverArgs", () => {
 		expect(args).toContain("--device");
 		expect(args[args.indexOf("--device") + 1]).toBe("none");
 		expect(args).toContain("--no-op-offload");
+		const threads = Number(args[args.indexOf("-t") + 1]);
+		expect(threads).toBeGreaterThanOrEqual(2);
+		expect(threads).toBeLessThanOrEqual(12);
 	});
 
 	it("offloads to the GPU only when enableGpu is set", () => {
