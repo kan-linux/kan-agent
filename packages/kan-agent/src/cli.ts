@@ -20,6 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getAgentDir, type InlineExtension, type MainOptions, main } from "@earendil-works/pi-coding-agent";
 import kanAgentExtension from "./extension.ts";
+import { cpuInferenceBudget, formatHostInfo, readHostInfo } from "./host.ts";
 import { ensureLlm, llamaServerLogPath, seedModelsJson } from "./llm.ts";
 
 // Proxy handling before any fetch: bun's fetch honors proxy env natively, node's ignores it
@@ -145,6 +146,19 @@ if (hasRequest && !args.includes("-p") && !args.includes("--print")) {
 if (!noLlm && process.env.KAN_AGENT_NO_AUTO_LLM !== "1" && wantsModel(args)) {
 	const agentDir = getAgentDir();
 	migrateLegacyAgentDir(agentDir);
+	const host = readHostInfo();
+	console.error(formatHostInfo(host));
+	if (!enableGpu) {
+		const budget = cpuInferenceBudget(host);
+		if (!budget.ok) {
+			console.error(
+				`[kan-agent] machine too slow for CPU inference: ${budget.reason}. ` +
+					"Needs >= 8GiB RAM, >= 4 logical CPUs, and AVX2 (AVX-512 is optional and not required). " +
+					"Use --enable-gpu on, or a stronger machine.",
+			);
+			process.exit(1);
+		}
+	}
 	try {
 		const llm = await ensureLlm({ logPath: llamaServerLogPath(agentDir), enableGpu });
 		seedModelsJson(llm.baseUrl, agentDir);
