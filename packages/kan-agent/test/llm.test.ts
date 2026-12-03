@@ -91,6 +91,9 @@ describe("serverArgs", () => {
 		expect(args).toContain("--device");
 		expect(args[args.indexOf("--device") + 1]).toBe("none");
 		expect(args).toContain("--no-op-offload");
+		const threads = Number(args[args.indexOf("-t") + 1]);
+		expect(threads).toBeGreaterThanOrEqual(2);
+		expect(threads).toBeLessThanOrEqual(12);
 	});
 
 	it("offloads to the GPU only when enableGpu is set", () => {
@@ -111,6 +114,23 @@ describe("ensureLlm", () => {
 		process.env.KAN_AGENT_LLAMA_SERVER = server;
 		process.env.KAN_AGENT_LLM_DIR = dir;
 		await expect(ensureLlm({ baseUrl: "http://127.0.0.1:59873/v1" })).rejects.toThrow(/killed by SIGSEGV/);
+	});
+
+	it("names a Vulkan failure from the server log instead of a bare exit code", async () => {
+		const dir = tree("llm-vulkan");
+		const server = join(dir, "llama-server");
+		const logPath = join(dir, "llama-server.log");
+		writeFileSync(
+			server,
+			`#!/bin/sh\necho 'ggml_vulkan: Device memory allocation of size 268435456 failed.' >&2\necho 'ggml_vulkan: vk::Device::allocateMemory: ErrorOutOfDeviceMemory' >&2\nexit 1\n`,
+		);
+		chmodSync(server, 0o755);
+		writeFileSync(join(dir, "model.gguf"), "x");
+		process.env.KAN_AGENT_LLAMA_SERVER = server;
+		process.env.KAN_AGENT_LLM_DIR = dir;
+		await expect(ensureLlm({ baseUrl: "http://127.0.0.1:59874/v1", logPath })).rejects.toThrow(
+			/Vulkan backend initialization failed/,
+		);
 	});
 });
 

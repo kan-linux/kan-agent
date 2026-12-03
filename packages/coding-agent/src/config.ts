@@ -584,6 +584,8 @@ interface PackageJson {
 	piConfig?: {
 		name?: string;
 		configDir?: string;
+		/** User-level agent dir under home, e.g. ".kan-agent". Default: `<configDir>/agent`. */
+		agentDir?: string;
 	};
 }
 
@@ -626,16 +628,19 @@ export function getShareViewerUrl(gistId: string): string {
 }
 
 // =============================================================================
-// User Config Paths (~/.pi/agent/*)
+// User Config Paths (agent dir: ~/.pi/agent or product-owned ~/.kan-agent)
 // =============================================================================
 
-/** Get the agent config directory (e.g., ~/.pi/agent/) */
+/** Get the agent config directory (e.g. ~/.pi/agent/, or kan-agent's ~/.kan-agent/) */
 export function getAgentDir(): string {
 	const envDir = process.env[ENV_AGENT_DIR];
 	if (envDir) {
 		return expandTildePath(envDir);
 	}
-	return join(homedir(), CONFIG_DIR_NAME, "agent");
+	// pi keeps its historical ~/.pi/agent layout. A product that sets piConfig.agentDir
+	// (kan-agent: ".kan-agent") owns that home directory as the agent dir itself.
+	const relative = pkg.piConfig?.agentDir ?? join(CONFIG_DIR_NAME, "agent");
+	return join(homedir(), relative);
 }
 
 /** Get path to user's custom themes directory */
