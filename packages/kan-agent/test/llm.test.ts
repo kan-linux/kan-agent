@@ -7,7 +7,7 @@
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ensureLlm, findLlamaServer, findModel } from "../src/llm.ts";
+import { ensureLlm, findLlamaServer, findModel, serverArgs } from "../src/llm.ts";
 import { makeStagingRoot, removeStagingRoot } from "./fixture.ts";
 
 const base = join(import.meta.dirname, ".tmp");
@@ -80,6 +80,24 @@ describe("findModel", () => {
 		writeFileSync(join(target, "good.gguf"), "x");
 		symlinkSync(join(dir, "absent.gguf"), join(target, "bad.gguf"));
 		expect(() => findModel()).toThrow(/bad\.gguf is a symlink to .*absent\.gguf, which does not exist/);
+	});
+});
+
+describe("serverArgs", () => {
+	it("defaults to CPU-only with no device offload", () => {
+		const args = serverArgs("/m.gguf", 8091);
+		expect(args).toContain("-ngl");
+		expect(args[args.indexOf("-ngl") + 1]).toBe("0");
+		expect(args).toContain("--device");
+		expect(args[args.indexOf("--device") + 1]).toBe("none");
+		expect(args).toContain("--no-op-offload");
+	});
+
+	it("offloads to the GPU only when enableGpu is set", () => {
+		const args = serverArgs("/m.gguf", 8091, { enableGpu: true });
+		expect(args[args.indexOf("-ngl") + 1]).toBe("99");
+		expect(args).not.toContain("--device");
+		expect(args).not.toContain("--no-op-offload");
 	});
 });
 
