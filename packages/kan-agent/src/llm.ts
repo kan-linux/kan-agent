@@ -167,6 +167,37 @@ function isFile(path: string): boolean {
 }
 
 /**
+ * Turn a dead llama-server into one concrete sentence. The exit code alone is a
+ * dead end ("exited with code 1"); the log holds the actual reason.
+ */
+function describeServerFailure(options: {
+	logPath?: string;
+	signalCode: NodeJS.Signals | null;
+	exitCode: number | null;
+}): string {
+	const { logPath, signalCode, exitCode } = options;
+	const log = logPath && existsSync(logPath) ? readFileSync(logPath, "utf8") : "";
+	const tail = log.length > 4000 ? log.slice(-4000) : log;
+	if (/ggml_vulkan:|ErrorOutOfDeviceMemory|failed to allocate Vulkan|Vulkan0 buffer/i.test(tail)) {
+		return `Vulkan backend initialization failed (GPU unavailable or out of device memory); retry with --enable-gpu off (CPU only)${logPath ? `; see ${logPath}` : ""}`;
+	}
+	if (signalCode === "SIGILL") {
+		return `llama-server was killed by SIGILL (this CPU lacks instructions the binary uses); rebuild the engine with GGML_NATIVE=OFF${logPath ? `; see ${logPath}` : ""}`;
+	}
+	if (signalCode !== null) {
+		return `llama-server was killed by ${signalCode} before becoming healthy${logPath ? `; see ${logPath}` : ""}`;
+	}
+	const reason = tail
+		.split("\n")
+		.map((line) => line.trim())
+		.filter((line) => /\b(E |error:|failed)/i.test(line))
+		.pop();
+	const logHint = logPath ? `; see ${logPath}` : "";
+	if (reason) return `llama-server failed to start: ${reason}${logHint}`;
+	return `llama-server exited with code ${exitCode} before becoming healthy${logHint}`;
+}
+
+/**
  * Make sure a healthy llama-server is reachable and return its endpoint. Reuses one that is
  * already serving (`baseUrl` from an existing config when given, else the conventional port);
  * otherwise spawns the managed one and waits for /health.
@@ -223,6 +254,10 @@ export async function ensureLlm(options?: {
 	child.unref();
 
 	const stop = (): void => {
+		// Registered process signal handlers keep the event loop alive after a one-shot
+		// run; drop them once the server is torn down (or never started).
+		process.off("SIGINT", stop);
+		process.off("SIGTERM", stop);
 		if (child.exitCode === null && child.pid !== undefined) {
 			try {
 				// The server is its own process group (detached), so the group goes together.
@@ -243,10 +278,22 @@ export async function ensureLlm(options?: {
 		// A signal-killed server leaves exitCode null (signalCode carries the verdict); without
 		// this check a crash would spin out the full timeout and report a bogus "not healthy".
 		if (child.signalCode !== null) {
-			throw new Error(`llama-server was killed by ${child.signalCode} before becoming healthy${logHint}`);
+			throw new Error(
+				describeServerFailure({
+					logPath: options?.logPath,
+					signalCode: child.signalCode,
+					exitCode: child.exitCode,
+				}),
+			);
 		}
 		if (child.exitCode !== null) {
-			throw new Error(`llama-server exited with code ${child.exitCode} before becoming healthy${logHint}`);
+			throw new Error(
+				describeServerFailure({
+					logPath: options?.logPath,
+					signalCode: child.signalCode,
+					exitCode: child.exitCode,
+				}),
+			);
 		}
 		if (await isHealthy(baseUrl)) {
 			return { baseUrl: `${baseUrl}/v1`, modelPath: model, serverPath, pid: child.pid, stop };

@@ -600,6 +600,12 @@ function resolveCliPaths(cwd: string, paths: string[] | undefined): string[] | u
 
 export interface MainOptions {
 	extensionFactories?: InlineExtension[];
+	/**
+	 * Override the HTTP idle/body/headers timeout for this run, in ms. 0 disables it.
+	 * Embedders that talk to a slow local inference server need this: the default idle
+	 * timeout aborts the request during a long prefill before any token is streamed.
+	 */
+	httpIdleTimeoutMs?: number;
 }
 
 export async function main(args: string[], options?: MainOptions) {
@@ -948,7 +954,7 @@ export async function main(args: string[], options?: MainOptions) {
 	const { settingsManager, modelRuntime, resourceLoader } = services;
 	setCapabilityOverrides(settingsManager.getTerminalCapabilityOverrides());
 	applyHttpProxySettings(settingsManager.getGlobalSettings().httpProxy);
-	configureHttpDispatcher(settingsManager.getHttpIdleTimeoutMs());
+	configureHttpDispatcher(options?.httpIdleTimeoutMs ?? settingsManager.getHttpIdleTimeoutMs());
 
 	// Taking them marks them reported, so the modes do not report them again after a session replacement.
 	const startupDiagnostics = deduplicateDiagnostics([

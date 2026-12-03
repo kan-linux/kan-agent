@@ -135,7 +135,12 @@ if (!noLlm && process.env.KAN_AGENT_NO_AUTO_LLM !== "1" && wantsModel(args)) {
 	try {
 		const llm = await ensureLlm({ logPath: `${agentDir}/llama-server.log`, enableGpu });
 		seedModelsJson(llm.baseUrl, agentDir);
-		console.error(`[kan-agent] model: ${llm.modelPath}`);
+		console.error(`[kan-agent] model: ${llm.modelPath}${enableGpu ? " (GPU)" : " (CPU)"}`);
+		if (!enableGpu) {
+			console.error(
+				"[kan-agent] CPU inference: the first token may take minutes on a slow CPU (long prompt prefill)",
+			);
+		}
 	} catch (e) {
 		// A request without a usable model is a dead end: fail here with the fix spelled out,
 		// not deeper in a confusing "no models available". Use --no-llm for a custom models.json.
@@ -144,5 +149,13 @@ if (!noLlm && process.env.KAN_AGENT_NO_AUTO_LLM !== "1" && wantsModel(args)) {
 	}
 }
 
-const options: MainOptions = { extensionFactories };
-main(args, options);
+const options: MainOptions = {
+	extensionFactories,
+	// Local llama-server prefill on a weak CPU can take many minutes before the first
+	// streamed byte. The default HTTP idle timeout would abort that request mid-prefill.
+	httpIdleTimeoutMs: 0,
+};
+await main(args, options);
+// One-shot product shape: after the report, leave the shell. Remaining handles
+// (signal handlers for the managed llama-server) would otherwise keep Node alive.
+process.exit(process.exitCode ?? 0);
