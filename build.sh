@@ -200,7 +200,8 @@ function assemble_release_tree()
 	"version": "${VERSION}",
 	"piConfig": {
 		"name": "kan-agent",
-		"configDir": ".pi"
+		"configDir": ".kan-agent",
+		"agentDir": ".kan-agent"
 	}
 }
 EOF

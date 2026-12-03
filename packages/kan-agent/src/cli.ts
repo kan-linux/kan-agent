@@ -14,12 +14,13 @@
  *   --enable-gpu on|off   GPU/Vulkan offload for llama-server; default off (CPU only)
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getAgentDir, type InlineExtension, type MainOptions, main } from "@earendil-works/pi-coding-agent";
 import kanAgentExtension from "./extension.ts";
-import { ensureLlm, seedModelsJson } from "./llm.ts";
+import { ensureLlm, llamaServerLogPath, seedModelsJson } from "./llm.ts";
 
 // Proxy handling before any fetch: bun's fetch honors proxy env natively, node's ignores it
 // unless NODE_USE_ENV_PROXY is set (no-op on older node). And the managed llama-server lives on
@@ -63,6 +64,17 @@ function takeOwnFlags(argv: string[]): { args: string[]; noLlm: boolean; enableG
 		args.push(arg);
 	}
 	return { args, noLlm, enableGpu };
+}
+
+/**
+ * One-time adopt of the pi-layout agent dir when the product home is ~/.kan-agent.
+ * Copies only when the new dir is absent so a later manual copy is never overwritten.
+ */
+function migrateLegacyAgentDir(agentDir: string): void {
+	const legacy = join(homedir(), ".pi", "agent");
+	if (agentDir === legacy || existsSync(agentDir) || !existsSync(legacy)) return;
+	mkdirSync(agentDir, { recursive: true });
+	cpSync(legacy, agentDir, { recursive: true });
 }
 
 /** Help and listing runs must not load a multi-gigabyte model. */
@@ -132,8 +144,9 @@ if (hasRequest && !args.includes("-p") && !args.includes("--print")) {
 
 if (!noLlm && process.env.KAN_AGENT_NO_AUTO_LLM !== "1" && wantsModel(args)) {
 	const agentDir = getAgentDir();
+	migrateLegacyAgentDir(agentDir);
 	try {
-		const llm = await ensureLlm({ logPath: `${agentDir}/llama-server.log`, enableGpu });
+		const llm = await ensureLlm({ logPath: llamaServerLogPath(agentDir), enableGpu });
 		seedModelsJson(llm.baseUrl, agentDir);
 		console.error(`[kan-agent] model: ${llm.modelPath}${enableGpu ? " (GPU)" : " (CPU)"}`);
 		if (!enableGpu) {

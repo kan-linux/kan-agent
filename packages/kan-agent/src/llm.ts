@@ -36,6 +36,14 @@ export const DEFAULT_LLM_DIR = "/opt/kan-agent/llm";
 /** The installed-convention root; the running tree (next to the binary) wins when present. */
 const INSTALL_ROOT = "/opt/kan-agent";
 
+/**
+ * Managed llama-server log, next to models.json in the agent dir (~/.kan-agent/).
+ * Exported so CLI error hints and tests share one path.
+ */
+export function llamaServerLogPath(agentDir: string): string {
+	return join(agentDir, "llama-server.log");
+}
+
 const HEALTH_TIMEOUT_MS = 120_000;
 
 export interface ManagedLlm {
