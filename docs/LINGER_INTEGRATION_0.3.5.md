@@ -45,15 +45,14 @@
 - [ ] Agree with upstream that kan-linux customization goes through
       configuration, not patches, so the package can track upstream updates.
 
-## 3. Privilege Boundary (Linger user-level; only kan-agent escalates)
+## 3. Privilege Boundary
 
 - [ ] Keep system defaults: `/opt` is root-owned and root-writable only
       (`root:root 755`). Any user-writable system directory is treated as a
       distro defect to fix. (A test machine where `/opt` had been chowned to the
       user allowed a Linger agent to replace Firefox without root — a
       configuration accident, not an agent capability.)
-- [ ] Linger and its local daemon run as a regular user. Grant no sudoers /
-      pkexec / polkit rules for it.
+- [ ] Linger and its local daemon run as a regular user. No sudoers, pkexec or polkit rules are granted by default. When Linger explicitly requests elevated privileges, the user decides whether to approve the request --- similar to Kan‑Agent.
 - [ ] All system-level install / upgrade / rollback goes through the kan-agent
       privilege gate with per-operation approval.
 - [ ] (Recommended) Pre-wire a narrow Linger-agent -> kan-agent interface:
