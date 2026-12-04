@@ -20,6 +20,8 @@ No conventional package manager required. Local inference, reproducible builds, 
 | Kan-Agent High Level Design (Chinese) | [HIGH_LEVEL_DESIGN.zh-CN.md](docs/HIGH_LEVEL_DESIGN.zh-CN.md) |
 | Kan-Agent High Level Design (English) | [HIGH_LEVEL_DESIGN.md](docs/HIGH_LEVEL_DESIGN.md) |
 | Kan-Agent Tool Schema | [TOOL_SCHEMA.json](docs/TOOL_SCHEMA.json) |
+| LINGER_INTEGRATION_0.3.5 (Chinese) | [LINGER_INTEGRATION_0.3.5.zh-CN.md](docs/LINGER_INTEGRATION_0.3.5.zh-CN.md) |
+| LINGER_INTEGRATION_0.3.5 (English) | [LINGER_INTEGRATION_0.3.5.md](docs/LINGER_INTEGRATION_0.3.5.md) |
 
 
 ## Build from source
@@ -48,26 +50,15 @@ sudo /opt/kan-agent/kan-agent "帮我安装go"
 at an engine checkout in any other location.
 
 
-## Contributing
+## Notification
 
-- Contributors can open PRs
-- Collaborators will be invited based on contributions
-- Maintainers can push to branches in the `kan-agent` repo and merge PRs into the `master` branch
-- Any help with managing issues, PRs and projects is very appreciated!
-- Read the [CONTRIBUTING.md](https://github.com/kan-linux/kan/blob/master/CONTRIBUTING.md) for more information
-  
-## Language Policy and AI Policy
-
-- To facilitate clear and effective communication, all discussions, comments, documentation, and PRs in this project **should be** conducted in English, this ensures that all contributors can participate and collaborate effectively.
-- English and Chinese are **both fine** for issues and discussions.
-- Discussions, issues and PRs should include **human-written content**. **AI-assisted polish is accepted and welcomed**(many of us are non-native English speakers). What matters is not who typed the content but whether a human understands it.
-- A PR represents a long-term commitment — maintainers must review, integrate, and support your code indefinitely. What matters is not who wrote the code but whether a human understands it: **either fully, or at the 60–90% level, and is able to explain major change to reviewers, even with AI assistance**(many of us are not AI experts).
-- Fully automated AI-generated content and fully automated PRs are not permitted. We value human connection and communication over fully AI-driven interaction, in other words: Human-in-the-Loop.
+We will provide built-in [linger](https://github.com/simplexai-labs/linger) support since Kan-Linux v0.3.5(after Kan-Agent v0.0.5).
 
 
 ## Acknowledgements
 - Thanks to [llama.cpp](https://github.com/ggml-org/llama.cpp)
 - Thanks to [Pi](https://github.com/earendil-works/pi)
+- Thanks to [linger](https://github.com/simplexai-labs/linger)
 - Thanks to the entire local AI community
 - Special thanks to the AI assistant for extensive technical discussions, architectural advice, and writing assistance throughout the development of Kan-Agent
 
