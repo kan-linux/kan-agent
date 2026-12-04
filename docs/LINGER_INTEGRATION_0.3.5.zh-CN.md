@@ -23,10 +23,10 @@
 - [ ] 诊断上传保持 opt-in(应用本身已要求逐文件显式确认);在发行版文档中说明。
 - [ ] 与上游约定:kan-linux 的定制走配置而非补丁,以便跟随上游更新。
 
-## 3. 权限边界(Linger 用户态;只有 kan-agent 提权)
+## 3. 权限边界
 
 - [ ] 保持系统默认:`/opt` 属主 root、仅 root 可写(`root:root 755`)。任何用户可写的系统目录都视为发行版缺陷修复。(此前一台测试机上 `/opt` 被改成用户属主,Linger agent 因此无需 root 就替换了 Firefox——那是配置失误,不是 agent 的能力。)
-- [ ] Linger 及其本地守护进程以普通用户运行。不为其授予 sudoers / pkexec / polkit 规则。
+- [ ] Linger 及其本地守护进程以普通用户运行。默认不为其授予 sudoers / pkexec / polkit 规则,当Linger显式提权申请时,由用户决定是否授权, 与Kan-Agent类似。
 - [ ] 所有系统级安装 / 升级 / 回滚统一走 kan-agent 提权门,逐操作审批。
 - [ ] (建议)预接 Linger agent → kan-agent 窄接口:声明式操作(安装 / 升级 / 回滚)+ 白名单 + 逐次确认;禁止透传任意 root shell。
 - [ ] 增加回归测试:在修复后的权限模型下重放 Firefox 升级场景——agent 必须无法写入 `/opt`,并被引导走 kan-agent。
