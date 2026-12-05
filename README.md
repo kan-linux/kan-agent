@@ -20,6 +20,8 @@ No conventional package manager required. Local inference, reproducible builds, 
 | Kan-Agent High Level Design (Chinese) | [HIGH_LEVEL_DESIGN.zh-CN.md](docs/HIGH_LEVEL_DESIGN.zh-CN.md) |
 | Kan-Agent High Level Design (English) | [HIGH_LEVEL_DESIGN.md](docs/HIGH_LEVEL_DESIGN.md) |
 | Kan-Agent Tool Schema | [TOOL_SCHEMA.json](docs/TOOL_SCHEMA.json) |
+| LINGER_INTEGRATION_0.3.5 (Chinese) | [LINGER_INTEGRATION_0.3.5.zh-CN.md](docs/LINGER_INTEGRATION_0.3.5.zh-CN.md) |
+| LINGER_INTEGRATION_0.3.5 (English) | [LINGER_INTEGRATION_0.3.5.md](docs/LINGER_INTEGRATION_0.3.5.md) |
 
 
 ## Build from source
@@ -50,12 +52,13 @@ at an engine checkout in any other location.
 
 ## Notification
 
-We will provide built-in [linger](https://github.com/simplexai-labs/linger) support in Kan-Linux after Kan-Agent v0.0.5.
+We will provide built-in [linger](https://github.com/simplexai-labs/linger) support since Kan-Linux v0.3.5(after Kan-Agent v0.0.5).
 
 
 ## Acknowledgements
 - Thanks to [llama.cpp](https://github.com/ggml-org/llama.cpp)
 - Thanks to [Pi](https://github.com/earendil-works/pi)
+- Thanks to [linger](https://github.com/simplexai-labs/linger)
 - Thanks to the entire local AI community
 - Special thanks to the AI assistant for extensive technical discussions, architectural advice, and writing assistance throughout the development of Kan-Agent
 
